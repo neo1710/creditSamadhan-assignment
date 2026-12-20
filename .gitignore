@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-wc
+.DS_Store
+*.local
+.env
+.env.*
+*.tsbuildinfo

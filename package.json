@@ -1,0 +1,27 @@
+{
+  "name": "loan-emi-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reusable Loan EMI Calculator built with React and packaged as a native Web Component (<loan-emi-calculator>).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "build:wc": "tsc -b && vite build --config vite.wc.config.ts",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.7"
+  }
+}
