@@ -6,9 +6,10 @@ A clean, reusable **Loan EMI Calculator** built with **React + TypeScript** and 
 
 - **Inputs** for Loan Amount (`₹`), Annual Interest Rate (`% p.a.`), and Tenure (toggleable between **Years** and **Months**), each with synchronized range sliders.
 - **Real-time Input Validation** with inline accessible error messages (`role="alert"`, `aria-invalid`):
-  - **Loan Amount:** required, numeric, `₹1,000` to `₹10,00,00,000` (slider covers `₹1K – ₹1 Cr`).
-  - **Interest Rate:** required, numeric, `0%` to `50%` p.a. (explicitly supports `0%` without division by zero).
+  - **Loan Amount:** required, strict decimal (up to 2 decimal places), `₹1,000` to `₹10,00,00,000` (slider covers `₹1K – ₹1 Cr`).
+  - **Interest Rate:** required, strict decimal (up to 4 decimal places), `0%` to `50%` p.a. (explicitly supports `0%` without division by zero and uses `expm1`/`log1p` for numerical stability on tiny rates).
   - **Tenure:** required, whole number, `1 – 30` years or `1 – 360` months.
+  - Rejects scientific notation (`1e5`), hex/binary literals (`0x10`), `Infinity`/`NaN`, standalone signs/dots, `-0` for amount/tenure, and digit overflow strings.
 - **Outputs:**
   - **Monthly EMI**
   - **Total Interest Payable**

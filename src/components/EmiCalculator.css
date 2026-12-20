@@ -315,11 +315,12 @@
 
 .emi-hero-value {
   margin: 0;
-  font-size: 2rem;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--emi-primary-dark);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .emi-hero-meta {

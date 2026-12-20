@@ -1,7 +1,6 @@
 import { type CSSProperties, useEffect, useId, useMemo, useState } from 'react';
 import {
   calculateEmi,
-  DEFAULT_RAW_INPUT,
   type EmiResult,
   formatCurrency,
   LOAN_LIMITS,
@@ -13,9 +12,9 @@ import './EmiCalculator.css';
 
 export interface EmiCalculatorProps {
   title?: string;
-  initialAmount?: number;
-  initialRate?: number;
-  initialTenure?: number;
+  initialAmount?: number | string;
+  initialRate?: number | string;
+  initialTenure?: number | string;
   initialTenureUnit?: TenureUnit;
   onEmiChange?: (result: EmiResult | null) => void;
 }
@@ -48,24 +47,24 @@ export function EmiCalculator({
   const tenureId = `${uid}-tenure`;
   const tenureErrId = `${uid}-tenure-error`;
 
-  const [inputs, setInputs] = useState<LoanInputRaw>(() => ({
-    amount: String(initialAmount),
-    annualRate: String(initialRate),
-    tenure: String(initialTenure),
-    tenureUnit: initialTenureUnit,
-  }));
+  const initialRawInput = useMemo<LoanInputRaw>(
+    () => ({
+      amount: String(initialAmount),
+      annualRate: String(initialRate),
+      tenure: String(initialTenure),
+      tenureUnit: initialTenureUnit,
+    }),
+    [initialAmount, initialRate, initialTenure, initialTenureUnit],
+  );
+
+  const [inputs, setInputs] = useState<LoanInputRaw>(initialRawInput);
 
   const [showSchedule, setShowSchedule] = useState(false);
 
   // Sync external initial prop/attribute updates (useful for <loan-emi-calculator> attributes)
   useEffect(() => {
-    setInputs({
-      amount: String(initialAmount),
-      annualRate: String(initialRate),
-      tenure: String(initialTenure),
-      tenureUnit: initialTenureUnit,
-    });
-  }, [initialAmount, initialRate, initialTenure, initialTenureUnit]);
+    setInputs(initialRawInput);
+  }, [initialRawInput]);
 
   const { errors, parsed } = useMemo(() => validateLoanInputs(inputs), [inputs]);
   const result = useMemo(() => (parsed ? calculateEmi(parsed) : null), [parsed]);
@@ -81,8 +80,14 @@ export function EmiCalculator({
   const handleUnitChange = (nextUnit: TenureUnit) => {
     setInputs((prev) => {
       if (prev.tenureUnit === nextUnit) return prev;
-      const current = Number(prev.tenure);
-      if (!Number.isFinite(current) || current <= 0) {
+      const currentLimits =
+        prev.tenureUnit === 'years' ? LOAN_LIMITS.tenureYears : LOAN_LIMITS.tenureMonths;
+      const trimmed = prev.tenure.trim();
+      const current = /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+
+      // Only convert when the current tenure is in-range; preserve invalid/out-of-range inputs
+      // so validation messages stay visible instead of silently masking errors.
+      if (!Number.isFinite(current) || current < currentLimits.min || current > currentLimits.max) {
         return { ...prev, tenureUnit: nextUnit };
       }
 
@@ -100,7 +105,7 @@ export function EmiCalculator({
   };
 
   const handleReset = () => {
-    setInputs(DEFAULT_RAW_INPUT);
+    setInputs(initialRawInput);
     setShowSchedule(false);
   };
 
@@ -127,10 +132,10 @@ export function EmiCalculator({
   );
 
   const isDirty =
-    inputs.amount !== DEFAULT_RAW_INPUT.amount ||
-    inputs.annualRate !== DEFAULT_RAW_INPUT.annualRate ||
-    inputs.tenure !== DEFAULT_RAW_INPUT.tenure ||
-    inputs.tenureUnit !== DEFAULT_RAW_INPUT.tenureUnit;
+    inputs.amount !== initialRawInput.amount ||
+    inputs.annualRate !== initialRawInput.annualRate ||
+    inputs.tenure !== initialRawInput.tenure ||
+    inputs.tenureUnit !== initialRawInput.tenureUnit;
 
   return (
     <section className="emi-card" aria-label={title}>

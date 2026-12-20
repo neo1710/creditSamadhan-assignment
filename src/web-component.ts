@@ -6,10 +6,8 @@ import { type EmiResult, type TenureUnit } from './utils/emi';
 
 const TAG_NAME = 'loan-emi-calculator';
 
-function parsePositiveNumberAttr(value: string | null): number | undefined {
-  if (value === null || value.trim() === '') return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
+function parseStringAttr(value: string | null): string | undefined {
+  return value === null ? undefined : value;
 }
 
 function parseTenureUnitAttr(value: string | null): TenureUnit | undefined {
@@ -76,9 +74,9 @@ export class LoanEmiCalculatorElement extends HTMLElement {
     this.root.render(
       createElement(EmiCalculator, {
         title: this.getAttribute('title') || undefined,
-        initialAmount: parsePositiveNumberAttr(this.getAttribute('amount')),
-        initialRate: parsePositiveNumberAttr(this.getAttribute('rate')),
-        initialTenure: parsePositiveNumberAttr(this.getAttribute('tenure')),
+        initialAmount: parseStringAttr(this.getAttribute('amount')),
+        initialRate: parseStringAttr(this.getAttribute('rate')),
+        initialTenure: parseStringAttr(this.getAttribute('tenure')),
         initialTenureUnit: parseTenureUnitAttr(this.getAttribute('tenure-unit')),
         onEmiChange: this.handleEmiChange,
       }),

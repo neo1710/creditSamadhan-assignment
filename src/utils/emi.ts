@@ -35,7 +35,7 @@ export interface EmiResult {
   totalInterest: number;
   totalPayment: number;
   principalRatio: number; // 0..100
-  interestRatio: number;  // 0..100
+  interestRatio: number; // 0..100
   yearlySchedule: YearlyBreakdownRow[];
 }
 
@@ -46,6 +46,7 @@ export const LOAN_LIMITS = {
     default: 500_000, // ₹5 Lakh
     step: 5_000,
     sliderMax: 10_000_000, // ₹1 Cr for smooth slider UX; manual input allows up to ₹10 Cr
+    maxDecimals: 2,
   },
   annualRate: {
     min: 0,
@@ -53,6 +54,7 @@ export const LOAN_LIMITS = {
     default: 10.5,
     step: 0.1,
     sliderMax: 30,
+    maxDecimals: 4,
   },
   tenureYears: {
     min: 1,
@@ -73,14 +75,48 @@ export const DEFAULT_RAW_INPUT: LoanInputRaw = {
   tenureUnit: 'years',
 };
 
-const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+const STRICT_DECIMAL_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
 
-const parseStrictNumber = (raw: string): number => {
-  const trimmed = raw.trim();
-  if (trimmed === '') return Number.NaN;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : Number.NaN;
+const normalizeZero = (value: number): number => (value === 0 ? 0 : value);
+
+const round2 = (value: number): number =>
+  normalizeZero(Math.round((value + Number.EPSILON) * 100) / 100);
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+
+const countFractionDigits = (raw: string): number => {
+  const dotIndex = raw.indexOf('.');
+  if (dotIndex === -1) return 0;
+  return raw.length - dotIndex - 1;
 };
+
+type ParseResult =
+  | { status: 'empty' }
+  | { status: 'invalid' }
+  | { status: 'overflow'; negative: boolean }
+  | { status: 'ok'; value: number; fractionDigits: number };
+
+/**
+ * Parses a decimal number strictly, rejecting scientific notation (1e5),
+ * hex/binary/octal literals (0x10, 0b10), Infinity, NaN, and stray characters.
+ */
+function parseStrictDecimal(raw: string): ParseResult {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { status: 'empty' };
+  if (!STRICT_DECIMAL_PATTERN.test(trimmed)) return { status: 'invalid' };
+
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) {
+    return { status: 'overflow', negative: trimmed.startsWith('-') };
+  }
+
+  return {
+    status: 'ok',
+    value: normalizeZero(value),
+    fractionDigits: countFractionDigits(trimmed),
+  };
+}
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -97,7 +133,7 @@ const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
 
 export function formatCurrency(value: number, options?: { whole?: boolean }): string {
   if (!Number.isFinite(value)) return '₹0';
-  const normalized = Object.is(value, -0) ? 0 : value;
+  const normalized = normalizeZero(value);
   return options?.whole
     ? inrWholeFormatter.format(normalized)
     : inrFormatter.format(normalized);
@@ -113,47 +149,75 @@ export function validateLoanInputs(raw: LoanInputRaw): {
   const errors: ValidationErrors = {};
 
   // Loan Amount
-  const amount = parseStrictNumber(raw.amount);
-  if (raw.amount.trim() === '') {
+  const amountParsed = parseStrictDecimal(raw.amount);
+  let amount = 0;
+  if (amountParsed.status === 'empty') {
     errors.amount = 'Enter a loan amount.';
-  } else if (Number.isNaN(amount)) {
+  } else if (amountParsed.status === 'invalid') {
     errors.amount = 'Loan amount must be a valid number.';
-  } else if (amount <= 0) {
-    errors.amount = 'Loan amount must be greater than ₹0.';
-  } else if (amount < LOAN_LIMITS.amount.min) {
-    errors.amount = `Minimum loan amount is ${formatCurrency(LOAN_LIMITS.amount.min, { whole: true })}.`;
-  } else if (amount > LOAN_LIMITS.amount.max) {
-    errors.amount = `Maximum loan amount is ${formatCurrency(LOAN_LIMITS.amount.max, { whole: true })}.`;
+  } else if (amountParsed.status === 'overflow') {
+    errors.amount = amountParsed.negative
+      ? 'Loan amount must be greater than ₹0.'
+      : `Maximum loan amount is ${formatCurrency(LOAN_LIMITS.amount.max, { whole: true })}.`;
+  } else {
+    amount = amountParsed.value;
+    if (amount <= 0) {
+      errors.amount = 'Loan amount must be greater than ₹0.';
+    } else if (amount < LOAN_LIMITS.amount.min) {
+      errors.amount = `Minimum loan amount is ${formatCurrency(LOAN_LIMITS.amount.min, { whole: true })}.`;
+    } else if (amount > LOAN_LIMITS.amount.max) {
+      errors.amount = `Maximum loan amount is ${formatCurrency(LOAN_LIMITS.amount.max, { whole: true })}.`;
+    } else if (amountParsed.fractionDigits > LOAN_LIMITS.amount.maxDecimals) {
+      errors.amount = `Enter an amount with up to ${LOAN_LIMITS.amount.maxDecimals} decimal places.`;
+    }
   }
 
   // Annual Interest Rate
-  const annualRate = parseStrictNumber(raw.annualRate);
-  if (raw.annualRate.trim() === '') {
+  const rateParsed = parseStrictDecimal(raw.annualRate);
+  let annualRate = 0;
+  if (rateParsed.status === 'empty') {
     errors.annualRate = 'Enter an annual interest rate.';
-  } else if (Number.isNaN(annualRate)) {
+  } else if (rateParsed.status === 'invalid') {
     errors.annualRate = 'Interest rate must be a valid number.';
-  } else if (annualRate < LOAN_LIMITS.annualRate.min) {
-    errors.annualRate = 'Interest rate cannot be negative.';
-  } else if (annualRate > LOAN_LIMITS.annualRate.max) {
-    errors.annualRate = `Interest rate cannot exceed ${LOAN_LIMITS.annualRate.max}% p.a.`;
+  } else if (rateParsed.status === 'overflow') {
+    errors.annualRate = rateParsed.negative
+      ? 'Interest rate cannot be negative.'
+      : `Interest rate cannot exceed ${LOAN_LIMITS.annualRate.max}% p.a.`;
+  } else {
+    annualRate = rateParsed.value;
+    if (annualRate < LOAN_LIMITS.annualRate.min) {
+      errors.annualRate = 'Interest rate cannot be negative.';
+    } else if (annualRate > LOAN_LIMITS.annualRate.max) {
+      errors.annualRate = `Interest rate cannot exceed ${LOAN_LIMITS.annualRate.max}% p.a.`;
+    } else if (rateParsed.fractionDigits > LOAN_LIMITS.annualRate.maxDecimals) {
+      errors.annualRate = `Enter a rate with up to ${LOAN_LIMITS.annualRate.maxDecimals} decimal places.`;
+    }
   }
 
   // Tenure
-  const tenureValue = parseStrictNumber(raw.tenure);
+  const tenureParsed = parseStrictDecimal(raw.tenure);
   const limits =
     raw.tenureUnit === 'years' ? LOAN_LIMITS.tenureYears : LOAN_LIMITS.tenureMonths;
-  const unitLabel = raw.tenureUnit === 'years' ? 'year' : 'month';
+  const unitSingular = raw.tenureUnit === 'years' ? 'year' : 'month';
+  let tenureValue = 0;
 
-  if (raw.tenure.trim() === '') {
+  if (tenureParsed.status === 'empty') {
     errors.tenure = `Enter the loan tenure in ${raw.tenureUnit}.`;
-  } else if (Number.isNaN(tenureValue)) {
+  } else if (tenureParsed.status === 'invalid') {
     errors.tenure = 'Tenure must be a valid number.';
-  } else if (tenureValue <= 0) {
-    errors.tenure = 'Tenure must be at least 1 ' + unitLabel + '.';
-  } else if (!Number.isInteger(tenureValue)) {
-    errors.tenure = `Enter a whole number of ${raw.tenureUnit}.`;
-  } else if (tenureValue < limits.min || tenureValue > limits.max) {
-    errors.tenure = `Tenure must be between ${limits.min} and ${limits.max} ${raw.tenureUnit}.`;
+  } else if (tenureParsed.status === 'overflow') {
+    errors.tenure = tenureParsed.negative
+      ? `Tenure must be at least 1 ${unitSingular}.`
+      : `Tenure must be between ${limits.min} and ${limits.max} ${raw.tenureUnit}.`;
+  } else {
+    tenureValue = tenureParsed.value;
+    if (tenureValue <= 0) {
+      errors.tenure = `Tenure must be at least 1 ${unitSingular}.`;
+    } else if (!Number.isInteger(tenureValue) || tenureParsed.fractionDigits > 0) {
+      errors.tenure = `Enter a whole number of ${raw.tenureUnit}.`;
+    } else if (tenureValue < limits.min || tenureValue > limits.max) {
+      errors.tenure = `Tenure must be between ${limits.min} and ${limits.max} ${raw.tenureUnit}.`;
+    }
   }
 
   if (Object.keys(errors).length > 0) {
@@ -164,8 +228,8 @@ export function validateLoanInputs(raw: LoanInputRaw): {
   return {
     errors,
     parsed: {
-      amount,
-      annualRate,
+      amount: normalizeZero(amount),
+      annualRate: normalizeZero(annualRate),
       tenureMonths,
     },
   };
@@ -173,6 +237,7 @@ export function validateLoanInputs(raw: LoanInputRaw): {
 
 /**
  * Generates a year-by-year amortization summary using the reducing-balance method.
+ * The final month absorbs any rounding residue so endingBalance settles to exactly ₹0.
  */
 export function buildYearlySchedule(
   principal: number,
@@ -186,9 +251,11 @@ export function buildYearlySchedule(
   let yearInterest = 0;
 
   for (let month = 1; month <= tenureMonths; month++) {
-    const interest = balance * monthlyRate;
+    const interest = Math.max(0, balance * monthlyRate);
     const isFinalMonth = month === tenureMonths;
-    const principalPaid = isFinalMonth ? balance : Math.min(balance, rawEmi - interest);
+    const principalPaid = isFinalMonth
+      ? balance
+      : clamp(rawEmi - interest, 0, balance);
 
     yearPrincipal += principalPaid;
     yearInterest += interest;
@@ -217,18 +284,27 @@ export function buildYearlySchedule(
 
 /**
  * Computes monthly EMI, total interest, total payment, ratios, and yearly breakdown.
- * Explicitly handles the 0% interest case (EMI = P / n) to avoid division by zero.
+ * - Handles 0% interest (EMI = P / n) without division by zero.
+ * - Uses expm1/log1p for numerical stability on very small interest rates.
  */
 export function calculateEmi(input: LoanInput): EmiResult {
-  const { amount: principal, annualRate, tenureMonths } = input;
+  const principal = round2(input.amount);
+  const annualRate = normalizeZero(input.annualRate);
+  const { tenureMonths } = input;
   const monthlyRate = annualRate / (12 * 100);
 
   let rawEmi: number;
   if (monthlyRate === 0) {
     rawEmi = principal / tenureMonths;
   } else {
-    const factor = Math.pow(1 + monthlyRate, tenureMonths);
-    rawEmi = (principal * monthlyRate * factor) / (factor - 1);
+    // Equivalent to (1 + r)^n - 1, avoiding floating-point cancellation when r is tiny
+    const compoundMinusOne = Math.expm1(tenureMonths * Math.log1p(monthlyRate));
+    if (compoundMinusOne === 0) {
+      rawEmi = principal / tenureMonths;
+    } else {
+      const factor = 1 + compoundMinusOne;
+      rawEmi = (principal * monthlyRate * factor) / compoundMinusOne;
+    }
   }
 
   const totalPaymentRaw = rawEmi * tenureMonths;
@@ -237,8 +313,8 @@ export function calculateEmi(input: LoanInput): EmiResult {
   const totalInterest = Math.max(0, round2(totalPayment - principal));
 
   const principalRatio =
-    totalPayment > 0 ? round2((principal / totalPayment) * 100) : 100;
-  const interestRatio = round2(100 - principalRatio);
+    totalPayment > 0 ? clamp(round2((principal / totalPayment) * 100), 0, 100) : 100;
+  const interestRatio = clamp(round2(100 - principalRatio), 0, 100);
 
   const yearlySchedule = buildYearlySchedule(
     principal,
@@ -248,7 +324,7 @@ export function calculateEmi(input: LoanInput): EmiResult {
   );
 
   return {
-    principal: round2(principal),
+    principal,
     annualRate,
     tenureMonths,
     monthlyEmi,
