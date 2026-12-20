@@ -1,7 +1,7 @@
 :host {
   display: block;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #0f172a;
+  color: #0f2342;
 }
 
 .emi-card,
@@ -12,15 +12,17 @@
 }
 
 .emi-card {
-  --emi-primary: #134b9a;
-  --emi-primary-dark: #0e3a78;
-  --emi-primary-soft: #eef4fc;
-  --emi-accent: #1ea861;
-  --emi-interest: #f59e0b;
-  --emi-border: #dbe4f0;
-  --emi-border-strong: #c2d1e5;
-  --emi-text: #0f172a;
-  --emi-muted: #52627a;
+  --emi-primary: #1b4e9b;
+  --emi-primary-dark: #143b78;
+  --emi-primary-soft: #edf3fb;
+  --emi-primary-tint-border: #d7e4f5;
+  --emi-accent: #22a366;
+  --emi-accent-dark: #1b8c56;
+  --emi-interest: #1b4e9b;
+  --emi-border: #dce6f2;
+  --emi-border-strong: #c4d5ea;
+  --emi-text: #0f2342;
+  --emi-muted: #51627c;
   --emi-error: #dc2626;
   --emi-error-bg: #fef2f2;
 
@@ -30,8 +32,8 @@
   background: #ffffff;
   border: 1px solid var(--emi-border);
   border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 10px 30px rgba(15, 42, 85, 0.08);
+  padding: 26px;
+  box-shadow: 0 12px 32px rgba(20, 59, 120, 0.08);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--emi-text);
   line-height: 1.45;
@@ -43,12 +45,14 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf2f8;
 }
 
 .emi-title {
   margin: 0;
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--emi-text);
 }
@@ -61,13 +65,13 @@
 
 .emi-reset-btn {
   appearance: none;
-  background: transparent;
-  border: 1px solid var(--emi-border-strong);
+  background: #ffffff;
+  border: 1.5px solid var(--emi-border-strong);
   color: var(--emi-primary);
   font-family: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
-  padding: 6px 12px;
+  padding: 6px 16px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
@@ -112,16 +116,16 @@
 
 .emi-label {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: #1e293b;
+  font-weight: 700;
+  color: var(--emi-text);
 }
 
 .emi-unit-toggle {
   display: inline-flex;
-  background: #f1f5f9;
-  border: 1px solid var(--emi-border);
-  border-radius: 8px;
-  padding: 2px;
+  background: var(--emi-primary-soft);
+  border: 1px solid var(--emi-primary-tint-border);
+  border-radius: 999px;
+  padding: 3px;
   gap: 2px;
 }
 
@@ -133,16 +137,15 @@
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--emi-muted);
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .emi-unit-btn[aria-pressed='true'] {
-  background: #ffffff;
-  color: var(--emi-primary);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+  background: var(--emi-primary);
+  color: #ffffff;
 }
 
 .emi-unit-btn:focus-visible {
@@ -162,7 +165,7 @@
 
 .emi-input-wrap:focus-within {
   border-color: var(--emi-primary);
-  box-shadow: 0 0 0 3px rgba(19, 75, 154, 0.14);
+  box-shadow: 0 0 0 3px rgba(27, 78, 155, 0.14);
 }
 
 .emi-input-wrap.is-invalid {
@@ -178,11 +181,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 12px;
+  padding: 0 13px;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--emi-muted);
-  background: #f8fafc;
+  font-weight: 700;
+  color: var(--emi-primary);
+  background: #f4f8fd;
   align-self: stretch;
   border-right: 1px solid var(--emi-border);
   user-select: none;
@@ -220,10 +223,10 @@
   border-radius: 999px;
   background: linear-gradient(
     to right,
-    var(--emi-primary) 0%,
-    var(--emi-primary) var(--slider-pct, 50%),
-    #dbe4f0 var(--slider-pct, 50%),
-    #dbe4f0 100%
+    var(--emi-accent) 0%,
+    var(--emi-accent) var(--slider-pct, 50%),
+    #dde7f3 var(--slider-pct, 50%),
+    #dde7f3 100%
   );
   outline: none;
   cursor: pointer;
@@ -237,8 +240,8 @@
   height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2.5px solid var(--emi-primary);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+  border: 2.5px solid var(--emi-accent);
+  box-shadow: 0 1px 4px rgba(15, 35, 66, 0.22);
   cursor: pointer;
   transition: transform 120ms ease;
 }
@@ -252,20 +255,20 @@
   height: 18px;
   border-radius: 50%;
   background: #ffffff;
-  border: 2.5px solid var(--emi-primary);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+  border: 2.5px solid var(--emi-accent);
+  box-shadow: 0 1px 4px rgba(15, 35, 66, 0.22);
   cursor: pointer;
 }
 
 .emi-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px rgba(19, 75, 154, 0.2);
+  box-shadow: 0 0 0 4px rgba(34, 163, 102, 0.24);
 }
 
 .emi-range-hints {
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--emi-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -276,10 +279,10 @@
   color: var(--emi-error);
 }
 
-/* Output Panel */
+/* Output Panel — soft ice-blue card echoing "The task" container */
 .emi-summary {
   background: var(--emi-primary-soft);
-  border: 1px solid #d5e2f3;
+  border: 1px solid var(--emi-primary-tint-border);
   border-radius: 14px;
   padding: 20px;
   display: flex;
@@ -295,26 +298,27 @@
 
 .emi-hero {
   background: #ffffff;
-  border: 1px solid #d5e2f3;
+  border: 1px solid var(--emi-primary-tint-border);
+  border-top: 3px solid var(--emi-primary);
   border-radius: 12px;
   padding: 16px;
 }
 
 .emi-hero-label {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--emi-primary);
+  letter-spacing: 0.07em;
+  color: var(--emi-accent-dark);
   margin: 0 0 6px;
 }
 
 .emi-hero-value {
   margin: 0;
-  font-size: 1.95rem;
-  font-weight: 700;
+  font-size: 2rem;
+  font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--emi-text);
+  color: var(--emi-primary-dark);
   font-variant-numeric: tabular-nums;
 }
 
@@ -341,7 +345,7 @@
 }
 
 .emi-breakdown-row dt {
-  color: #334155;
+  color: #2b3f5c;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -349,20 +353,20 @@
 
 .emi-breakdown-row dd {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--emi-text);
   font-variant-numeric: tabular-nums;
 }
 
 .emi-breakdown-row.is-total {
   padding-top: 10px;
-  border-top: 1px solid #cfdced;
+  border-top: 1px solid #cbdaee;
   font-size: 0.9375rem;
 }
 
 .emi-breakdown-row.is-total dt,
 .emi-breakdown-row.is-total dd {
-  font-weight: 700;
+  font-weight: 800;
   color: var(--emi-primary-dark);
 }
 
@@ -392,7 +396,7 @@
   height: 10px;
   border-radius: 999px;
   overflow: hidden;
-  background: #dbe4f0;
+  background: #d7e4f5;
 }
 
 .emi-bar-principal {
@@ -411,6 +415,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 0.75rem;
+  font-weight: 600;
   color: var(--emi-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -419,32 +424,34 @@
 .emi-schedule-wrap {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid var(--emi-border);
+  border-top: 1px solid #edf2f8;
 }
 
 .emi-schedule-toggle {
   appearance: none;
-  background: transparent;
-  border: none;
-  padding: 4px 0;
+  background: var(--emi-primary-soft);
+  border: 1px solid var(--emi-primary-tint-border);
+  padding: 7px 14px;
+  border-radius: 999px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--emi-primary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .emi-schedule-toggle:hover {
-  text-decoration: underline;
+  background: #e1ebf8;
+  border-color: var(--emi-primary);
 }
 
 .emi-schedule-toggle:focus-visible {
   outline: 2px solid var(--emi-primary);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 .emi-table-scroll {
@@ -465,19 +472,21 @@
 .emi-table th,
 .emi-table td {
   padding: 9px 12px;
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid #edf2f8;
   white-space: nowrap;
 }
 
 .emi-table th:first-child,
 .emi-table td:first-child {
   text-align: left;
+  font-weight: 600;
+  color: var(--emi-primary-dark);
 }
 
 .emi-table thead th {
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 600;
+  background: var(--emi-primary-soft);
+  color: var(--emi-primary-dark);
+  font-weight: 700;
 }
 
 .emi-table tbody tr:last-child td {
